@@ -28,7 +28,23 @@ jobs:
 
       - name: Build Debug APK
         working-directory: extracted
-        run: ./gradlew assembleDebug --stacktrace
+        shell: bash
+        run: ./gradlew assembleDebug --console=plain 2>&1 | tee build.log
+
+      - name: Show errors
+        if: failure()
+        working-directory: extracted
+        run: |
+          echo '### Build errors' >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          grep -E -A4 "^e: |error:|ERROR:|What went wrong" build.log | head -60 >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: extracted/build.log
 
       - uses: actions/upload-artifact@v4
         with:
